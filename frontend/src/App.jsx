@@ -4,12 +4,14 @@ import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import SubmitReport from './pages/SubmitReport.jsx';
+import ReportDetail from './pages/ReportDetail.jsx';
 
 function AuthShell() {
   const { user, loading, logout } = useAuth();
   const [authView, setAuthView] = useState('login');
   const [activePage, setActivePage] = useState('dashboard');
   const [editingReport, setEditingReport] = useState(null);
+  const [viewingReportId, setViewingReportId] = useState(null);
 
   if (loading) {
     return <p style={{ padding: '2rem', fontFamily: 'sans-serif' }}>Loading session...</p>;
@@ -18,16 +20,25 @@ function AuthShell() {
   if (user) {
     const handleOpenNew = () => {
       setEditingReport(null);
+      setViewingReportId(null);
       setActivePage('submit');
     };
 
     const handleOpenEdit = (report) => {
       setEditingReport(report);
+      setViewingReportId(null);
       setActivePage('submit');
+    };
+
+    const handleOpenReport = (report) => {
+      setEditingReport(null);
+      setViewingReportId(report.id);
+      setActivePage('detail');
     };
 
     const handleBackToDashboard = () => {
       setEditingReport(null);
+      setViewingReportId(null);
       setActivePage('dashboard');
     };
 
@@ -61,7 +72,13 @@ function AuthShell() {
         </header>
 
         {activePage === 'dashboard' ? (
-          <Dashboard onNewReport={handleOpenNew} onEditReport={handleOpenEdit} />
+          <Dashboard
+            onNewReport={handleOpenNew}
+            onEditReport={handleOpenEdit}
+            onViewReport={handleOpenReport}
+          />
+        ) : activePage === 'detail' ? (
+          <ReportDetail reportId={viewingReportId} onBack={handleBackToDashboard} />
         ) : (
           <SubmitReport
             initialReport={editingReport}
