@@ -92,8 +92,9 @@ This document is formatted explicitly for a GitHub Project (Kanban-style) setup.
 
 
 * **[Task 4.2] UGC Commenting & Sanitization**
-* Build `POST /api/reports/:id/comments`.
-* Process input body through `sanitize-html` before saving to prevent Stored XSS.
+* Build authenticated `POST /api/reports/:id/comments` with report-owner/admin access checks and Zod validation of `content` (1-5000 trimmed characters).
+* Sanitize before persistence; allow only basic formatting tags, no attributes or URL schemes, and reject content that becomes empty.
+* Include comments and safe attachment metadata in the authorized report-detail response.
 
 
 * **[Task 4.3] Frontend Report Detail View**

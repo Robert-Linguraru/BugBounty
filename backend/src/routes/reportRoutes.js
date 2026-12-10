@@ -4,7 +4,8 @@ import {
   getReports,
   getReportById,
   updateReport,
-  deleteReport
+  deleteReport,
+  createComment
 } from '../controllers/reportController.js';
 import {
   authorizeReportAttachment,
@@ -20,6 +21,7 @@ router.get('/', verifyToken, getReports);
 router.get('/:id', verifyToken, getReportById);
 router.put('/:id', verifyToken, updateReport);
 router.delete('/:id', verifyToken, deleteReport);
+router.post('/:id/comments', verifyToken, createComment);
 router.post(
   '/:id/attachments',
   verifyToken,

@@ -1,7 +1,31 @@
 import { z } from 'zod';
 import { PrismaClient } from '@prisma/client';
+import sanitizeHtml from 'sanitize-html';
 
 const prisma = new PrismaClient();
+const COMMENT_MAX_LENGTH = 5000;
+const commentSanitizeOptions = {
+  allowedTags: [
+    'b',
+    'strong',
+    'i',
+    'em',
+    'u',
+    's',
+    'p',
+    'br',
+    'ul',
+    'ol',
+    'li',
+    'blockquote',
+    'code',
+    'pre'
+  ],
+  allowedAttributes: {},
+  allowedSchemes: [],
+  allowProtocolRelative: false,
+  disallowedTagsMode: 'discard'
+};
 
 const createReportSchema = z.object({
   title: z
@@ -90,6 +114,14 @@ const updateReportSchema = z.object({
   isDisclosed: z.boolean().optional()
 });
 
+const createCommentSchema = z.object({
+  content: z
+    .string()
+    .trim()
+    .min(1, 'Comment content is required')
+    .max(COMMENT_MAX_LENGTH, `Comment must be at most ${COMMENT_MAX_LENGTH} characters`)
+});
+
 function canAccessReport(report, user) {
   return report.userId === user.id || user.role === 'ADMIN';
 }
@@ -99,7 +131,32 @@ export async function getReportById(req, res) {
     const { id } = req.params;
 
     const report = await prisma.report.findUnique({
-      where: { id }
+      where: { id },
+      include: {
+        attachments: {
+          select: {
+            id: true,
+            originalName: true,
+            mimeType: true,
+            sizeBytes: true,
+            createdAt: true
+          }
+        },
+        comments: {
+          orderBy: { createdAt: 'asc' },
+          select: {
+            id: true,
+            content: true,
+            createdAt: true,
+            user: {
+              select: {
+                username: true,
+                role: true
+              }
+            }
+          }
+        }
+      }
     });
 
     if (!report) {
@@ -125,6 +182,77 @@ export async function getReportById(req, res) {
     return res.status(500).json({
       success: false,
       error: 'Failed to fetch report'
+    });
+  }
+}
+
+export async function createComment(req, res) {
+  try {
+    const report = await prisma.report.findUnique({
+      where: { id: req.params.id },
+      select: { id: true, userId: true }
+    });
+
+    if (!report) {
+      return res.status(404).json({
+        success: false,
+        error: 'Report not found'
+      });
+    }
+
+    if (!canAccessReport(report, req.user)) {
+      return res.status(403).json({
+        success: false,
+        error: 'Forbidden: You do not have access to this report'
+      });
+    }
+
+    const parsed = createCommentSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        error: parsed.error.issues[0]?.message || 'Invalid comment'
+      });
+    }
+
+    const content = sanitizeHtml(parsed.data.content, commentSanitizeOptions).trim();
+    const visibleText = sanitizeHtml(content, {
+      allowedTags: [],
+      allowedAttributes: {}
+    }).trim();
+
+    if (!visibleText) {
+      return res.status(400).json({
+        success: false,
+        error: 'Comment must contain text after sanitization'
+      });
+    }
+
+    const comment = await prisma.comment.create({
+      data: {
+        content,
+        reportId: report.id,
+        userId: req.user.id
+      },
+      include: {
+        user: {
+          select: {
+            username: true,
+            role: true
+          }
+        }
+      }
+    });
+
+    return res.status(201).json({
+      success: true,
+      data: { comment }
+    });
+  } catch (err) {
+    console.error('Create comment error:', err);
+    return res.status(500).json({
+      success: false,
+      error: 'Failed to create comment'
     });
   }
 }
