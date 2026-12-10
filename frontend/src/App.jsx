@@ -5,12 +5,14 @@ import Register from './pages/Register.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import SubmitReport from './pages/SubmitReport.jsx';
 import AdminPanel from './pages/AdminPanel.jsx';
+import ReportDetail from './pages/ReportDetail.jsx';
 
 function AuthShell() {
   const { user, loading, logout } = useAuth();
   const [authView, setAuthView] = useState('login');
   const [activePage, setActivePage] = useState('dashboard');
   const [editingReport, setEditingReport] = useState(null);
+  const [viewingReportId, setViewingReportId] = useState(null);
 
   useEffect(() => {
     if (user?.role === 'ADMIN') {
@@ -29,16 +31,25 @@ function AuthShell() {
 
     const handleOpenNew = () => {
       setEditingReport(null);
+      setViewingReportId(null);
       setActivePage('submit');
     };
 
     const handleOpenEdit = (report) => {
       setEditingReport(report);
+      setViewingReportId(null);
       setActivePage('submit');
+    };
+
+    const handleOpenReport = (report) => {
+      setEditingReport(null);
+      setViewingReportId(report.id);
+      setActivePage('detail');
     };
 
     const handleBackToDashboard = () => {
       setEditingReport(null);
+      setViewingReportId(null);
       setActivePage('dashboard');
     };
 
@@ -102,20 +113,26 @@ function AuthShell() {
           </div>
         </header>
 
-        {activePage === 'admin' && isAdmin ? (
-          <AdminPanel />
-        ) : activePage === 'dashboard' ? (
-          <Dashboard onNewReport={handleOpenNew} onEditReport={handleOpenEdit} />
-        ) : (
-          <SubmitReport
-            initialReport={editingReport}
-            onCancel={handleBackToDashboard}
-            onSuccess={handleBackToDashboard}
-          />
-        )}
-      </div>
-    );
-  }
+  {activePage === 'admin' && isAdmin ? (
+    <AdminPanel />
+  ) : activePage === 'dashboard' ? (
+    <Dashboard
+      onNewReport={handleOpenNew}
+      onEditReport={handleOpenEdit}
+      onViewReport={handleOpenReport}
+    />
+  ) : activePage === 'detail' ? (
+    <ReportDetail reportId={viewingReportId} onBack={handleBackToDashboard} />
+  ) : (
+    <SubmitReport
+      initialReport={editingReport}
+      onCancel={handleBackToDashboard}
+      onSuccess={handleBackToDashboard}
+    />
+  )}
+        </div>
+      );
+    }
 
   return authView === 'login' ? (
     <Login onSwitchToRegister={() => setAuthView('register')} />

@@ -86,13 +86,15 @@ This document is formatted explicitly for a GitHub Project (Kanban-style) setup.
 ### Epic 4: File Uploads & UGC Sanitization
 
 * **[Task 4.1] Secure File Upload Pipeline**
-* Build `POST /api/reports/:id/attachments` using `Multer`.
-* Restrict to 5MB, validate extensions (`.png`, `.pdf`), and rename files to UUIDs to prevent path traversal.
+* Build `POST /api/reports/:id/attachments` using `Multer`, protected by authentication and report ownership checks (admins may upload to any report).
+* Accept one `file` field up to 5 MB; validate `.png`/`.pdf` extensions, MIME types, and file signatures.
+* Store UUID-named files under `backend/uploads/attachments` and save attachment metadata in Prisma.
 
 
 * **[Task 4.2] UGC Commenting & Sanitization**
-* Build `POST /api/reports/:id/comments`.
-* Process input body through `sanitize-html` before saving to prevent Stored XSS.
+* Build authenticated `POST /api/reports/:id/comments` with report-owner/admin access checks and Zod validation of `content` (1-5000 trimmed characters).
+* Sanitize before persistence; allow only basic formatting tags, no attributes or URL schemes, and reject content that becomes empty.
+* Include comments and safe attachment metadata in the authorized report-detail response.
 
 
 * **[Task 4.3] Frontend Report Detail View**

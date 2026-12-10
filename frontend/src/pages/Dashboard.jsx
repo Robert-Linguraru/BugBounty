@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
-export default function Dashboard({ onNewReport, onEditReport }) {
+export default function Dashboard({ onNewReport, onEditReport, onViewReport }) {
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -142,6 +142,15 @@ export default function Dashboard({ onNewReport, onEditReport }) {
                   ${(parseFloat(report.bountyAmount) || 0).toFixed(2)}
                 </td>
                 <td style={{ padding: '0.5rem' }}>
+                  {onViewReport && (
+                    <button
+                      type="button"
+                      onClick={() => onViewReport(report)}
+                      style={{ marginRight: '0.5rem', cursor: 'pointer' }}
+                    >
+                      View
+                    </button>
+                  )}
                   {onEditReport && (
                     <button
                       type="button"
