@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import SubmitReport from './pages/SubmitReport.jsx';
+import AdminPanel from './pages/AdminPanel.jsx';
 
 function AuthShell() {
   const { user, loading, logout } = useAuth();
@@ -11,11 +12,21 @@ function AuthShell() {
   const [activePage, setActivePage] = useState('dashboard');
   const [editingReport, setEditingReport] = useState(null);
 
+  useEffect(() => {
+    if (user?.role === 'ADMIN') {
+      setActivePage('admin');
+    } else {
+      setActivePage('dashboard');
+    }
+  }, [user?.id, user?.role]);
+
   if (loading) {
     return <p style={{ padding: '2rem', fontFamily: 'sans-serif' }}>Loading session...</p>;
   }
 
   if (user) {
+    const isAdmin = user.role === 'ADMIN';
+
     const handleOpenNew = () => {
       setEditingReport(null);
       setActivePage('submit');
@@ -32,7 +43,7 @@ function AuthShell() {
     };
 
     return (
-      <div style={{ maxWidth: '900px', margin: '2rem auto', padding: '0 1rem', fontFamily: 'sans-serif' }}>
+      <div style={{ maxWidth: '1050px', margin: '2rem auto', padding: '0 1rem', fontFamily: 'sans-serif' }}>
         <header
           style={{
             display: 'flex',
@@ -40,7 +51,9 @@ function AuthShell() {
             alignItems: 'center',
             paddingBottom: '1rem',
             marginBottom: '1.5rem',
-            borderBottom: '1px solid #d1d5db'
+            borderBottom: '1px solid #d1d5db',
+            flexWrap: 'wrap',
+            gap: '0.75rem',
           }}
         >
           <div>
@@ -51,16 +64,47 @@ function AuthShell() {
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={logout}
-            style={{ padding: '0.5rem 1rem', cursor: 'pointer' }}
-          >
-            Logout
-          </button>
+          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+            {isAdmin && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setActivePage('admin')}
+                  style={{
+                    padding: '0.5rem 0.9rem',
+                    cursor: 'pointer',
+                    fontWeight: activePage === 'admin' ? 'bold' : 'normal',
+                  }}
+                >
+                  Admin Triage
+                </button>
+                <button
+                  type="button"
+                  onClick={handleBackToDashboard}
+                  style={{
+                    padding: '0.5rem 0.9rem',
+                    cursor: 'pointer',
+                    fontWeight: activePage === 'dashboard' ? 'bold' : 'normal',
+                  }}
+                >
+                  My Reports
+                </button>
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={logout}
+              style={{ padding: '0.5rem 1rem', cursor: 'pointer' }}
+            >
+              Logout
+            </button>
+          </div>
         </header>
 
-        {activePage === 'dashboard' ? (
+        {activePage === 'admin' && isAdmin ? (
+          <AdminPanel />
+        ) : activePage === 'dashboard' ? (
           <Dashboard onNewReport={handleOpenNew} onEditReport={handleOpenEdit} />
         ) : (
           <SubmitReport

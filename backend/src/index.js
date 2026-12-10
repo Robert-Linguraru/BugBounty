@@ -4,6 +4,7 @@ import cookieParser from 'cookie-parser';
 import authRoutes from './routes/authRoutes.js';
 import { verifyToken, requireRole } from './middleware/authMiddleware.js';
 import reportRoutes from './routes/reportRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -28,6 +29,7 @@ app.get('/api/admin/verify', verifyToken, requireRole('ADMIN'), (req, res) => {
     user: req.user,
   });
 });
+app.use('/api/admin', adminRoutes);
 
 app.use('/api/reports', reportRoutes);
 
